@@ -59,13 +59,13 @@ export default function NewWalkIn() {
         )}
       </div>
 
-      <div className="grid-2-1">
+            <div className={last ? 'grid-2-1' : 'form-only'}>
         <section className="card glass">
           <WalkInForm key={formKey} onSaved={onSaved} />
         </section>
 
+        {last && (
         <aside className="card glass sticky-side">
-          {last ? (
             <>
               <div className="success-head"><Icon name="check" /> Saved</div>
               <h3>{last.customerName}</h3>
@@ -91,19 +91,9 @@ export default function NewWalkIn() {
                   <button className="btn gold block" onClick={markReviewed}>★ Customer has reviewed – mark done</button>
                 </>
               )}
-            </>
-          ) : (
-            <div className="tips">
-              <h3>Quick tips</h3>
-              <ul>
-                <li>Enter the mobile number first – repeat customers auto-fill.</li>
-                <li>Always choose <b>how they came</b> – this drives the source analytics.</li>
-                <li>After saving, show the QR or send the WhatsApp link to collect a Google review.</li>
-                <li>Missed it? Mark reviews later from the <Link to="/walkins">Walk-in Register</Link>.</li>
-              </ul>
-            </div>
-          )}
+                    </>
         </aside>
+        )}
       </div>
     </div>
   );
