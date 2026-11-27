@@ -1,0 +1,15 @@
+{
+  "name": "outlet-walkin-portal",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Factory Outlet Walk-in & GMB Review Tracker (MERN)",
+  "scripts": {
+    "install:all": "npm install --prefix server && npm install --prefix client",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "build": "npm install --prefix server && npm install --prefix client --include=dev && npm run build --prefix client",
+    "start": "npm start --prefix server",
+    "seed": "npm run seed --prefix server",
+    "seed:demo": "npm run seed:demo --prefix server"
+  }
+}
