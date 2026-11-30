@@ -64,7 +64,7 @@ export default function WalkIns() {
           <h2>Walk-in register</h2>
           <p className="muted">{num(data.total)} walk-ins match the filters</p>
         </div>
-        <button className="btn ghost" onClick={exportCsv}><Icon name="download" /> Export CSV</button>
+        <button className="btn ghost sm" onClick={exportCsv}><Icon name="download" /> Export CSV</button>
       </div>
 
       <FilterBar
@@ -92,7 +92,7 @@ export default function WalkIns() {
       />
 
       <section className={`card glass ${loading ? 'is-loading' : ''}`}>
-        <div className="table-wrap">
+                <div className="table-wrap d-only">
           <table className="table">
             <thead>
               <tr>
@@ -138,7 +138,38 @@ export default function WalkIns() {
             </tbody>
           </table>
         </div>
-
+        {/* Mobile: one card per walk-in */}
+        <div className="m-list m-only">
+          {data.items.map((w) => (
+            <div key={w._id} className="m-card static">
+              <div className="m-card-top">
+                <span className="m-title">
+                  {w.customerName} {w.isRepeat && <span className="pill tiny">Repeat</span>}
+                </span>
+                {w.purchased ? <span className="b">{inr(w.billAmount)}</span> : <span className="muted small">No purchase</span>}
+              </div>
+              <div className="muted small">{dt(w.visitDate)}{isAdmin && w.outlet ? ` · ${w.outlet.name}` : ''}</div>
+              {w.phone && (
+                <a className="small" href={`tel:${w.phone}`}>{w.phone}</a>
+              )}
+              <div className="m-meta">
+                <span><span className="dot" style={{ background: w.source?.color }} />{w.source?.name}{w.sourceDetail ? ` (${w.sourceDetail})` : ''}</span>
+                <span>{w.purpose}</span>
+                {w.location && <span>{w.location}</span>}
+              </div>
+              <div className="m-actions">
+                <button className={`review-btn ${w.gmbReviewed ? 'on' : ''}`} onClick={() => toggleReview(w)}>
+                  {w.gmbReviewed ? `★ Reviewed${w.gmbRating ? ` (${w.gmbRating})` : ''}` : 'Mark reviewed'}
+                </button>
+                <div>
+                  <button className="icon-btn" onClick={() => setEditing(w)} aria-label="Edit"><Icon name="edit" /></button>
+                  {isAdmin && <button className="icon-btn danger" onClick={() => remove(w)} aria-label="Delete"><Icon name="trash" /></button>}
+                </div>
+              </div>
+            </div>
+          ))}
+          {!data.items.length && <div className="empty">{loading ? 'Loading…' : 'No walk-ins found'}</div>}
+        </div>
         {data.pages > 1 && (
           <div className="pager">
             <button className="btn ghost sm" disabled={page <= 1} onClick={() => setFilters({ page: page - 1 })}>‹ Prev</button>

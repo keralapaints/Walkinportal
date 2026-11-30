@@ -92,6 +92,7 @@ export default function NewWalkIn() {
                 </>
               )}
                     </>
+                                <button className="btn ghost block" style={{ marginTop: 10 }} onClick={() => setLast(null)}>Close</button>
         </aside>
         )}
       </div>
