@@ -48,31 +48,61 @@ router.get('/mine', async (req, res) => {
   res.json({ date, report, leadStats: stats, editableFrom: addDays(todayYMD(), -EDIT_DAYS_BACK), today: todayYMD() });
 });
 
-// PUT /api/reports/mine  { date, ...fields }
-router.put('/mine', async (req, res) => {
+/** Checks the date in the body. Returns the date, or null after sending an error. */
+function reportDate(req, res) {
   const body = req.body || {};
   const date = isYMD(body.date) ? body.date : todayYMD();
   const today = todayYMD();
-  if (date > today) return res.status(400).json({ message: 'Cannot submit a report for a future date' });
-  if (req.user.role !== 'admin' && date < addDays(today, -EDIT_DAYS_BACK)) {
-    return res.status(400).json({ message: `Reports older than ${EDIT_DAYS_BACK} days cannot be changed` });
+  if (date > today) {
+    res.status(400).json({ message: 'Cannot submit a report for a future date' });
+    return null;
   }
+  if (req.user.role !== 'admin' && date < addDays(today, -EDIT_DAYS_BACK)) {
+    res.status(400).json({ message: `Reports older than ${EDIT_DAYS_BACK} days cannot be changed` });
+    return null;
+  }
+  return date;
+}
 
-  const update = { outlet: req.user.outlet?._id || req.user.outlet };
-  NUM_FIELDS.forEach((k) => (update[k] = toNum(body[k])));
-  TEXT_FIELDS.forEach((k) => (update[k] = String(body[k] ?? '').trim()));
-  update.registeredContractors = cleanRows(body.registeredContractors, ['name', 'phone', 'place', 'type']).map((r) => ({
+/** Cleans the form fields from the body */
+function reportFields(req) {
+  const body = req.body || {};
+  const data = { outlet: req.user.outlet?._id || req.user.outlet };
+  NUM_FIELDS.forEach((k) => (data[k] = toNum(body[k])));
+  TEXT_FIELDS.forEach((k) => (data[k] = String(body[k] ?? '').trim()));
+  data.registeredContractors = cleanRows(body.registeredContractors, ['name', 'phone', 'place', 'type']).map((r) => ({
     ...r,
     type: r.type === 'Contractor' ? 'Contractor' : 'Painter',
   }));
-  update.referrals = cleanRows(body.referrals, ['name', 'phone', 'place', 'note']);
+  data.referrals = cleanRows(body.referrals, ['name', 'phone', 'place', 'note']);
+  return data;
+}
 
-  const report = await DailyReport.findOneAndUpdate(
-    { user: req.user._id, date },
-    { $set: update, $setOnInsert: { user: req.user._id, date } },
-    { new: true, upsert: true, runValidators: true }
-  );
-  res.json({ message: 'Report saved', report });
+// POST /api/reports/mine  – submit the report for a date (only ONE per user per day)
+router.post('/mine', async (req, res) => {
+  const date = reportDate(req, res);
+  if (!date) return;
+  if (await DailyReport.exists({ user: req.user._id, date })) {
+    return res.status(409).json({ message: 'You have already submitted the report for this date. Use "Edit report" to change it.' });
+  }
+  try {
+    const report = await DailyReport.create({ ...reportFields(req), user: req.user._id, date });
+    res.status(201).json({ message: 'Report submitted', report });
+  } catch (e) {
+    if (e.code === 11000) return res.status(409).json({ message: 'Report for this date is already submitted' });
+    throw e;
+  }
+});
+
+// PUT /api/reports/mine  – edit an already submitted report
+router.put('/mine', async (req, res) => {
+  const date = reportDate(req, res);
+  if (!date) return;
+  const report = await DailyReport.findOne({ user: req.user._id, date });
+  if (!report) return res.status(404).json({ message: 'No report submitted for this date yet' });
+  Object.assign(report, reportFields(req));
+  await report.save();
+  res.json({ message: 'Report updated', report });
 });
 
 /* ---------------- Admin ---------------- */

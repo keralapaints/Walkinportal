@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import api, { downloadFile, errMsg } from '../api/client';
 import { useToast } from '../components/Toast';
 import Icon from '../components/Icon';
 import StatCard from '../components/StatCard';
+import ReportDetail, { longDate } from '../components/ReportDetail';
 import { dShort, inr, inrShort, num } from '../utils/format';
 
 const RANGES = [
@@ -21,6 +22,7 @@ export default function Reports() {
   const [sum, setSum] = useState(null);
   const [list, setList] = useState([]);
   const [open, setOpen] = useState(null);
+  const listRef = useRef(null);
 
   const params = { range: f.range, user: f.user || undefined, ...(f.range === 'custom' ? { from: f.from, to: f.to } : {}) };
 
@@ -34,6 +36,8 @@ export default function Reports() {
       .then(([s, l]) => {
         setSum(s.data);
         setList(l.data);
+        // when one user is selected, open their latest report automatically
+        setOpen(f.user && l.data.length ? l.data[0]._id : null);
       })
       .catch((e) => toast(errMsg(e), 'error'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -106,7 +110,10 @@ export default function Reports() {
                 <button
                   key={r.userId}
                   className={`us-card ${f.user === String(r.userId) ? 'active' : ''}`}
-                  onClick={() => setF({ ...f, user: r.userId })}
+                  onClick={() => {
+                    setF({ ...f, user: r.userId });
+                    setTimeout(() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
+                  }}
                 >
                   <div className="us-head">
                     <div className="avatar sm">{r.name?.[0]}</div>
@@ -134,59 +141,30 @@ export default function Reports() {
         </section>
       )}
 
-      <section className="card glass">
+      <section className="card glass" ref={listRef}>
         <div className="card-head">
-          <h3>Daily reports ({list.length})</h3>
+          <h3>Daily reports ({list.length}){f.user && list[0] ? ` · ${list[0].user?.name}` : ''}</h3>
           {f.user && <button className="btn ghost sm" onClick={() => setF({ ...f, user: '' })}><Icon name="x" /> All users</button>}
         </div>
         <div className="report-list">
           {list.map((r) => (
             <div key={r._id} className={`report-item ${open === r._id ? 'open' : ''}`}>
               <button className="report-head" onClick={() => setOpen(open === r._id ? null : r._id)}>
+                <div className="avatar sm">{r.user?.name?.[0]}</div>
                 <div className="grow">
-                  <b>{r.user?.name}</b> <span className="muted small">· {dShort(r.date)}{r.outlet ? ` · ${r.outlet.name}` : ''}</span>
+                  <b>{r.user?.name}</b>
+                  <div className="muted small">{longDate(r.date)}{r.outlet ? ` · ${r.outlet.name}` : ''}</div>
                 </div>
                 <div className="report-chips">
                   <span className="pill">Bhadram {r.bhadramProducts}</span>
                   <span className="pill">Tokens {r.tokensExchanged}</span>
                   <span className="pill gold">★ {r.googleReviews}</span>
                 </div>
+                <span className={`chev ${open === r._id ? 'up' : ''}`}>⌄</span>
               </button>
               {open === r._id && (
                 <div className="report-body">
-                  <div className="kpi-grid">
-                    <Kpi label="Bhadram products" v={r.bhadramProducts} />
-                    <Kpi label="Pending enquiries" v={r.pendingEnquiries} />
-                    <Kpi label="Painters called" v={r.paintersCalled} />
-                    <Kpi label="Contractors called" v={r.contractorsCalled} />
-                    <Kpi label="Tokens exchanged" v={r.tokensExchanged} />
-                    <Kpi label="Token amount" v={inr(r.tokenAmount)} />
-                    <Kpi label="Point updates" v={r.pointUpdates} />
-                    <Kpi label="Google reviews" v={r.googleReviews} />
-                  </div>
-                  {r.bhadramDetails && <p><span className="muted">Bhadram details:</span> {r.bhadramDetails}</p>}
-                  {r.pointDetails && <p><span className="muted">Point details:</span> {r.pointDetails}</p>}
-                  {r.registeredContractors?.length > 0 && (
-                    <>
-                      <div className="sub-title">Registered contractors / painters</div>
-                      <ul className="plain-list">
-                        {r.registeredContractors.map((c, i) => (
-                          <li key={i}><span className="pill tiny">{c.type}</span> <b>{c.name}</b> {c.phone && <a href={`tel:${c.phone}`}>{c.phone}</a>} {c.place && <span className="muted">· {c.place}</span>}</li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                  {r.referrals?.length > 0 && (
-                    <>
-                      <div className="sub-title">Referrals / leads</div>
-                      <ul className="plain-list">
-                        {r.referrals.map((c, i) => (
-                          <li key={i}><b>{c.name}</b> {c.phone && <a href={`tel:${c.phone}`}>{c.phone}</a>} {c.place && <span className="muted">· {c.place}</span>} {c.note && <span className="muted">– {c.note}</span>}</li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                  {r.remarks && <p><span className="muted">Remarks:</span> {r.remarks}</p>}
+                  <ReportDetail report={r} />
                 </div>
               )}
             </div>
@@ -208,15 +186,6 @@ function Metric({ icon, tone, label, value, sub, bar }) {
       <div className="us-metric-value">{value}</div>
       {bar !== undefined && <div className="us-bar"><span style={{ width: `${bar}%` }} /></div>}
       {sub && <div className="us-metric-sub">{sub}</div>}
-    </div>
-  );
-}
-
-function Kpi({ label, v }) {
-  return (
-    <div className="kpi">
-      <b>{typeof v === 'number' ? num(v) : v}</b>
-      <span>{label}</span>
     </div>
   );
 }
