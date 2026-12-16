@@ -10,9 +10,9 @@ router.get('/', async (_req, res) => {
 
 router.post('/', async (req, res) => {
   try {
-    const { name, email, phone, password, role, outlet, active } = req.body;
+    const { name, email, phone, password, role, outlet, active, reportEnabled } = req.body;
     if (role !== 'admin' && !outlet) return res.status(400).json({ message: 'Select an outlet for outlet users' });
-    const user = await User.create({ name, email, phone, password, role, outlet: role === 'admin' ? undefined : outlet, active });
+    const user = await User.create({ name, email, phone, password, role, outlet: role === 'admin' ? undefined : outlet, active, reportEnabled: Boolean(reportEnabled) });
     res.status(201).json(await user.populate('outlet', 'name code'));
   } catch (e) {
     res.status(400).json({ message: e.code === 11000 ? 'Email already registered' : e.message });
@@ -23,7 +23,7 @@ router.put('/:id', async (req, res) => {
   try {
     const user = await User.findById(req.params.id).select('+password');
     if (!user) return res.status(404).json({ message: 'User not found' });
-    const { name, email, phone, password, role, outlet, active } = req.body;
+      const { name, email, phone, password, role, outlet, active, reportEnabled } = req.body;
 
     if (String(user._id) === String(req.user._id) && (role === 'outlet' || active === false)) {
       return res.status(400).json({ message: 'You cannot demote or disable your own account' });
@@ -32,7 +32,8 @@ router.put('/:id', async (req, res) => {
     if (email !== undefined) user.email = email;
     if (phone !== undefined) user.phone = phone;
     if (role !== undefined) user.role = role;
-    if (active !== undefined) user.active = active;
+       if (active !== undefined) user.active = active;
+    if (reportEnabled !== undefined) user.reportEnabled = Boolean(reportEnabled);
     if (user.role === 'admin') user.outlet = undefined;
     else if (outlet) user.outlet = outlet;
     if (user.role === 'outlet' && !user.outlet) return res.status(400).json({ message: 'Select an outlet for outlet users' });

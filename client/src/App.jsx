@@ -10,12 +10,16 @@ import Outlets from './pages/Outlets';
 import Sources from './pages/Sources';
 import Users from './pages/Users';
 import Account from './pages/Account';
+import MyReport from './pages/MyReport';
+import Reports from './pages/Reports';
+import Leads from './pages/Leads';
 
-function Private({ children, admin }) {
+function Private({ children, admin, report }) {
   const { user, loading } = useAuth();
   if (loading) return <div className="splash"><div className="spinner" /></div>;
   if (!user) return <Navigate to="/login" replace />;
   if (admin && user.role !== 'admin') return <Navigate to="/" replace />;
+  if (report && !user.reportEnabled) return <Navigate to="/" replace />;
   return children;
 }
 
@@ -32,7 +36,10 @@ export default function App() {
         <Route path="comparison" element={<Private admin><Comparison /></Private>} />
         <Route path="outlets" element={<Private admin><Outlets /></Private>} />
         <Route path="sources" element={<Private admin><Sources /></Private>} />
-        <Route path="users" element={<Private admin><Users /></Private>} />
+              <Route path="users" element={<Private admin><Users /></Private>} />
+        <Route path="my-report" element={<Private report><MyReport /></Private>} />
+        <Route path="reports" element={<Private admin><Reports /></Private>} />
+        <Route path="leads" element={<Private admin><Leads /></Private>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

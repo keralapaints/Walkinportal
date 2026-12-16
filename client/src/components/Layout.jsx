@@ -26,9 +26,13 @@ export default function Layout() {
     { to: '/', label: 'Dashboard', icon: 'chart', end: true },
     { to: '/new', label: 'New Walk-in', icon: 'plus' },
     { to: '/walkins', label: 'Walk-in Register', icon: 'list' },
+    ...(user.reportEnabled ? [{ to: '/my-report', label: 'Daily Report', icon: 'clipboard' }] : []),
     ...(isAdmin
       ? [
           { to: '/comparison', label: 'Outlet Comparison', icon: 'grid' },
+          { section: 'Activity reports' },
+          { to: '/reports', label: 'Activity Reports', icon: 'clipboard' },
+          { to: '/leads', label: 'Assign Leads', icon: 'phone' },
           { section: 'Settings' },
           { to: '/outlets', label: 'Outlets', icon: 'store' },
           { to: '/sources', label: 'Walk-in Sources', icon: 'tag' },
@@ -124,6 +128,8 @@ export default function Layout() {
         <NavLink to="/new" className="bn-item bn-add" aria-label="New walk-in"><Icon name="plus" size={24} /></NavLink>
         {isAdmin ? (
           <NavLink to="/comparison" className="bn-item"><Icon name="grid" /><span>Compare</span></NavLink>
+        ) : user.reportEnabled ? (
+          <NavLink to="/my-report" className="bn-item"><Icon name="clipboard" /><span>Report</span></NavLink>
         ) : (
           <NavLink to="/account" className="bn-item"><Icon name="user" /><span>Account</span></NavLink>
         )}

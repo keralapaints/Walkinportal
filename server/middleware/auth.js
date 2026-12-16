@@ -23,10 +23,16 @@ const adminOnly = (req, res, next) => {
   next();
 };
 
-/** Outlet users can only ever touch their own outlet. Returns ObjectId or null (admin = all). */
+/** Admin, or a user the admin has enabled for the Daily Activity Report */
+const reportAccess = (req, res, next) => {
+  if (req.user?.role === 'admin' || req.user?.reportEnabled) return next();
+  return res.status(403).json({ message: 'Daily report is not enabled for your account' });
+};
+
+/** Outlet users can only ever touch their own outlet.Returns ObjectId or null (admin = all). */
 function scopedOutlet(req) {
   if (req.user.role === 'outlet') return req.user.outlet?._id || req.user.outlet;
   return null;
 }
 
-module.exports = { protect, adminOnly, scopedOutlet };
+module.exports = { protect, adminOnly, reportAccess, scopedOutlet };

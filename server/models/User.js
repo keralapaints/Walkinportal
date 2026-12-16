@@ -14,7 +14,8 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: true, minlength: 6, select: false },
     role: { type: String, enum: ['admin', 'outlet'], default: 'outlet' },
     outlet: { type: mongoose.Schema.Types.ObjectId, ref: 'Outlet' },
-    active: { type: Boolean, default: true },
+       active: { type: Boolean, default: true },
+    reportEnabled: { type: Boolean, default: false }, // can fill the Daily Activity Report
     lastLoginAt: Date,
   },
   { timestamps: true }

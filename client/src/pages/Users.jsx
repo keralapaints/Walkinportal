@@ -6,7 +6,7 @@ import Modal from '../components/Modal';
 import Icon from '../components/Icon';
 import { dt } from '../utils/format';
 
-const empty = { name: '', email: '', phone: '', password: '', role: 'outlet', outlet: '', active: true };
+const empty = { name: '', email: '', phone: '', password: '', role: 'outlet', outlet: '', active: true, reportEnabled: false };
 
 export default function Users() {
   const toast = useToast();
@@ -59,7 +59,7 @@ export default function Users() {
       <section className="card glass">
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Outlet</th><th>Last login</th><th>Status</th><th /></tr></thead>
+           <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Outlet</th><th>Daily report</th><th>Last login</th><th>Status</th><th /></tr></thead>
             <tbody>
               {rows.map((u) => (
                 <tr key={u._id} className={u.active ? '' : 'faded'}>
@@ -67,6 +67,7 @@ export default function Users() {
                   <td>{u.email}</td>
                   <td>{u.role === 'admin' ? <span className="pill violet">Admin</span> : <span className="pill">Outlet</span>}</td>
                   <td>{u.outlet?.name || <span className="muted">All</span>}</td>
+                  <td>{u.reportEnabled ? <span className="pill good">Enabled</span> : <span className="muted">—</span>}</td>
                   <td className="small">{u.lastLoginAt ? dt(u.lastLoginAt) : <span className="muted">Never</span>}</td>
                   <td>{u.active ? <span className="pill good">Active</span> : <span className="pill low">Disabled</span>}</td>
                   <td className="actions">
@@ -105,6 +106,10 @@ export default function Users() {
                 </label>
               )}
             </div>
+            <label className="switch-row">
+              <input type="checkbox" checked={Boolean(edit.reportEnabled)} onChange={set('reportEnabled')} /><span className="switch" />
+              <span><b>Daily activity report</b><small>User gets leads + the Daily Report page (Bhadram, tokens, contractors, reviews…)</small></span>
+            </label>
             <label className="switch-row">
               <input type="checkbox" checked={edit.active} onChange={set('active')} /><span className="switch" /><span><b>Active</b><small>Disabled users can't log in</small></span>
             </label>
