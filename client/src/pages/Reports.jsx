@@ -97,62 +97,39 @@ export default function Reports() {
         <section className="card glass">
           <div className="card-head">
             <h3>User-wise summary</h3>
-            <span className="muted small d-only">Click a user to see only their reports</span>
+            <span className="muted small">Click a user to see only their reports</span>
           </div>
-          <div className="table-wrap d-only">
-            <table className="table report-table">
-              <thead>
-                <tr>
-                  <th>User</th><th className="r">Days</th><th className="r">Leads called</th><th className="r">Pending</th>
-                  <th className="r">Bhadram</th><th className="r">Enquiries</th><th className="r">Painters</th><th className="r">Contractors</th>
-                  <th className="r">Tokens</th><th className="r">Token ₹</th><th className="r">Registered</th><th className="r">Points</th>
-                  <th className="r">Referrals</th><th className="r">Reviews</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sum.rows.map((r) => (
-                  <tr key={r.userId} className="clickable" onClick={() => setF({ ...f, user: r.userId })}>
-                    <td><b>{r.name}</b><div className="muted small">{r.outlet || '—'}{r.lastDate ? ` · last ${dShort(r.lastDate)}` : ''}</div></td>
-                    <td className="r">{r.days ? r.days : <span className="pill low">0</span>}</td>
-                    <td className="r">{r.leads.called}/{r.leads.total}</td>
-                    <td className="r">{r.leads.Pending || 0}</td>
-                    <td className="r">{num(r.bhadramProducts)}</td>
-                    <td className="r">{num(r.pendingEnquiries)}</td>
-                    <td className="r">{num(r.paintersCalled)}</td>
-                    <td className="r">{num(r.contractorsCalled)}</td>
-                    <td className="r">{num(r.tokensExchanged)}</td>
-                    <td className="r">{inrShort(r.tokenAmount)}</td>
-                    <td className="r">{num(r.registeredContractors)}</td>
-                    <td className="r">{num(r.pointUpdates)}</td>
-                    <td className="r">{num(r.referrals)}</td>
-                    <td className="r b">{num(r.googleReviews)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="m-list m-only">
-            {sum.rows.map((r) => (
-              <button key={r.userId} className="m-card" onClick={() => setF({ ...f, user: r.userId })}>
-                <div className="m-card-top">
-                  <span className="m-title">{r.name}</span>
-                  <span className={`pill ${r.days ? 'good' : 'low'}`}>{r.days} day(s)</span>
-                </div>
-                <div className="muted small">{r.outlet || '—'}</div>
-                <div className="kpi-grid">
-                  <Kpi label="Leads called" v={`${r.leads.called}/${r.leads.total}`} />
-                  <Kpi label="Bhadram" v={r.bhadramProducts} />
-                  <Kpi label="Enquiries" v={r.pendingEnquiries} />
-                  <Kpi label="Painters" v={r.paintersCalled} />
-                  <Kpi label="Contractors" v={r.contractorsCalled} />
-                  <Kpi label="Tokens" v={`${r.tokensExchanged} · ${inrShort(r.tokenAmount)}`} />
-                  <Kpi label="Registered" v={r.registeredContractors} />
-                  <Kpi label="Points" v={r.pointUpdates} />
-                  <Kpi label="Referrals" v={r.referrals} />
-                  <Kpi label="Reviews" v={r.googleReviews} />
-                </div>
-              </button>
-            ))}
+          <div className="us-list">
+            {sum.rows.map((r) => {
+              const pct = r.leads.total ? Math.round((r.leads.called / r.leads.total) * 100) : 0;
+              return (
+                <button
+                  key={r.userId}
+                  className={`us-card ${f.user === String(r.userId) ? 'active' : ''}`}
+                  onClick={() => setF({ ...f, user: r.userId })}
+                >
+                  <div className="us-head">
+                    <div className="avatar sm">{r.name?.[0]}</div>
+                    <div className="grow">
+                      <div className="b">{r.name}</div>
+                      <div className="muted small">{r.outlet || '—'}{r.lastDate ? ` · last report ${dShort(r.lastDate)}` : ' · no report yet'}</div>
+                    </div>
+                    <span className={`pill ${r.days ? 'good' : 'low'}`}>{r.days} day{r.days === 1 ? '' : 's'} reported</span>
+                  </div>
+
+                  <div className="us-metrics">
+                    <Metric icon="phone" tone="indigo" label="Leads called" value={`${r.leads.called}/${r.leads.total}`} sub={`${r.leads.Pending || 0} pending`} bar={pct} />
+                    <Metric icon="tag" tone="violet" label="Bhadram" value={num(r.bhadramProducts)} sub={`${num(r.pendingEnquiries)} enquiries pending`} />
+                    <Metric icon="users" tone="cyan" label="Painters" value={num(r.paintersCalled)} sub="called" />
+                    <Metric icon="store" tone="cyan" label="Contractors" value={num(r.contractorsCalled)} sub="called" />
+                    <Metric icon="rupee" tone="pink" label="Tokens" value={num(r.tokensExchanged)} sub={inr(r.tokenAmount)} />
+                    <Metric icon="user" tone="green" label="Registered" value={num(r.registeredContractors)} sub={`${num(r.pointUpdates)} point updates`} />
+                    <Metric icon="list" tone="indigo" label="Referrals" value={num(r.referrals)} sub="leads collected" />
+                    <Metric icon="star" tone="gold" label="Google reviews" value={num(r.googleReviews)} sub="collected" />
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
@@ -217,6 +194,20 @@ export default function Reports() {
           {!list.length && <div className="empty">No reports submitted in this period</div>}
         </div>
       </section>
+    </div>
+  );
+}
+
+function Metric({ icon, tone, label, value, sub, bar }) {
+  return (
+    <div className={`us-metric tone-${tone}`}>
+      <div className="us-metric-top">
+        <span className="us-metric-icon"><Icon name={icon} size={15} /></span>
+        <span className="us-metric-label">{label}</span>
+      </div>
+      <div className="us-metric-value">{value}</div>
+      {bar !== undefined && <div className="us-bar"><span style={{ width: `${bar}%` }} /></div>}
+      {sub && <div className="us-metric-sub">{sub}</div>}
     </div>
   );
 }

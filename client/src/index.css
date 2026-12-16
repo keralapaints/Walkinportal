@@ -522,3 +522,28 @@ label small { font-weight: 400; }
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .m-card .kpi-grid { margin-top: 4px; }
 }
+/* v1.3 – user-wise summary cards (Activity Reports) */
+.us-list { display: flex; flex-direction: column; gap: 12px; }
+.us-card { width: 100%; text-align: left; font: inherit; color: var(--text); cursor: pointer;
+  padding: 14px 16px; border-radius: 16px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.03); transition: 0.15s; }
+.us-card:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(124, 140, 255, 0.35); }
+.us-card.active { border-color: rgba(124, 140, 255, 0.7); box-shadow: 0 0 0 3px rgba(124, 140, 255, 0.15); }
+.us-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.us-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 1600px) { .us-metrics { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+.us-metric { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.us-metric-top { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.us-metric-icon { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; flex-shrink: 0;
+  color: var(--tone); background: color-mix(in srgb, var(--tone) 20%, transparent); }
+.us-metric-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; line-height: 1.2; }
+.us-metric-value { font-size: 22px; font-weight: 800; line-height: 1.1; }
+.us-metric-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.us-bar { height: 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.08); margin-top: 6px; overflow: hidden; }
+.us-bar span { display: block; height: 100%; background: linear-gradient(90deg, #7c8cff, #34d399); border-radius: 5px; }
+
+@media (max-width: 860px) {
+  .us-card { padding: 12px; }
+  .us-head { flex-wrap: wrap; }
+  .us-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .us-metric-value { font-size: 18px; }
+}
