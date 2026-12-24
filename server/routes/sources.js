@@ -3,7 +3,7 @@ const Source = require('../models/Source');
 const WalkIn = require('../models/WalkIn');
 const { protect, adminOnly } = require('../middleware/auth');
 
-router.use(protect);
+router.use(protect, require('../middleware/auth').allowRoles('admin', 'outlet')); // BDMs can't see walk-in data
 
 router.get('/', async (req, res) => {
   const filter = req.query.active === 'true' ? { active: true } : {};

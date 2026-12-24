@@ -29,10 +29,16 @@ const reportAccess = (req, res, next) => {
   return res.status(403).json({ message: 'Daily report is not enabled for your account' });
 };
 
+/** Only let these roles through, e.g. allowRoles('admin', 'outlet') */
+const allowRoles = (...roles) => (req, res, next) => {
+  if (roles.includes(req.user?.role)) return next();
+  return res.status(403).json({ message: 'You do not have access to this section' });
+};
+
 /** Outlet users can only ever touch their own outlet.Returns ObjectId or null (admin = all). */
 function scopedOutlet(req) {
   if (req.user.role === 'outlet') return req.user.outlet?._id || req.user.outlet;
   return null;
 }
 
-module.exports = { protect, adminOnly, reportAccess, scopedOutlet };
+module.exports = { protect, adminOnly, reportAccess, allowRoles, scopedOutlet };

@@ -12,7 +12,7 @@ const userSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     phone: { type: String, trim: true },
     password: { type: String, required: true, minlength: 6, select: false },
-    role: { type: String, enum: ['admin', 'outlet'], default: 'outlet' },
+    role: { type: String, enum: ['admin', 'outlet', 'bdm'], default: 'outlet' }, // bdm = Business Development Manager
     outlet: { type: mongoose.Schema.Types.ObjectId, ref: 'Outlet' },
        active: { type: Boolean, default: true },
     reportEnabled: { type: Boolean, default: false }, // can fill the Daily Activity Report

@@ -7,7 +7,7 @@ const { protect, scopedOutlet } = require('../middleware/auth');
 const { buildWalkInMatch } = require('../utils/filters');
 const { TZ, addDays } = require('../utils/dateRange');
 
-router.use(protect);
+router.use(protect, require('../middleware/auth').allowRoles('admin', 'outlet')); // BDMs can't see walk-in data
 
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 const change = (cur, prev) => (prev ? Math.round(((cur - prev) / prev) * 1000) / 10 : cur ? 100 : 0);

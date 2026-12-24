@@ -5,7 +5,7 @@ const { protect, adminOnly, scopedOutlet } = require('../middleware/auth');
 const { buildWalkInMatch } = require('../utils/filters');
 const { TZ } = require('../utils/dateRange');
 
-router.use(protect);
+router.use(protect, require('../middleware/auth').allowRoles('admin', 'outlet')); // BDMs can't see walk-in data
 
 const POPULATE = [
   { path: 'outlet', select: 'name code city' },

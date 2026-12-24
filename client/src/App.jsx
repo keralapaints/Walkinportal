@@ -13,13 +13,17 @@ import Account from './pages/Account';
 import MyReport from './pages/MyReport';
 import Reports from './pages/Reports';
 import Leads from './pages/Leads';
+import BdmReport from './pages/BdmReport';
+import BdmReports from './pages/BdmReports';
 
-function Private({ children, admin, report }) {
+function Private({ children, admin, report, bdm, staff }) {
   const { user, loading } = useAuth();
   if (loading) return <div className="splash"><div className="spinner" /></div>;
   if (!user) return <Navigate to="/login" replace />;
   if (admin && user.role !== 'admin') return <Navigate to="/" replace />;
-  if (report && !user.reportEnabled) return <Navigate to="/" replace />;
+   if (report && !user.reportEnabled) return <Navigate to="/" replace />;
+  if (bdm && user.role !== 'bdm') return <Navigate to="/" replace />;
+  if (staff && user.role === 'bdm') return <Navigate to="/bdm-report" replace />; // BDMs only see their BDM report
   return children;
 }
 
@@ -29,9 +33,9 @@ export default function App() {
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
       <Route element={<Private><Layout /></Private>}>
-        <Route index element={<Dashboard />} />
-        <Route path="new" element={<NewWalkIn />} />
-        <Route path="walkins" element={<WalkIns />} />
+              <Route index element={<Private staff><Dashboard /></Private>} />
+        <Route path="new" element={<Private staff><NewWalkIn /></Private>} />
+        <Route path="walkins" element={<Private staff><WalkIns /></Private>} />
         <Route path="account" element={<Account />} />
         <Route path="comparison" element={<Private admin><Comparison /></Private>} />
         <Route path="outlets" element={<Private admin><Outlets /></Private>} />
@@ -40,6 +44,8 @@ export default function App() {
         <Route path="my-report" element={<Private report><MyReport /></Private>} />
         <Route path="reports" element={<Private admin><Reports /></Private>} />
         <Route path="leads" element={<Private admin><Leads /></Private>} />
+        <Route path="bdm-report" element={<Private bdm><BdmReport /></Private>} />
+        <Route path="bdm-reports" element={<Private admin><BdmReports /></Private>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

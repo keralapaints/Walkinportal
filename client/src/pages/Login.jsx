@@ -17,7 +17,7 @@ export default function Login() {
     setBusy(true);
     try {
       const u = await login(email, password);
-      nav(u.role === 'admin' ? '/' : '/new');
+      nav(u.role === 'admin' ? '/' : u.role === 'bdm' ? '/bdm-report' : '/new');
     } catch (e2) {
       setErr(errMsg(e2));
     } finally {

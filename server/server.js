@@ -33,6 +33,7 @@ app.use('/api/walkins', wrap(require('./routes/walkins')));
 app.use('/api/analytics', wrap(require('./routes/analytics')));
 app.use('/api/leads', wrap(require('./routes/leads')));
 app.use('/api/reports', wrap(require('./routes/reports')));
+app.use('/api/bdm', wrap(require('./routes/bdm')));
 
 // Serve the built React app in production (client/dist)
 const dist = path.join(__dirname, '..', 'client', 'dist');

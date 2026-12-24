@@ -4,7 +4,7 @@ const WalkIn = require('../models/WalkIn');
 const User = require('../models/User');
 const { protect, adminOnly } = require('../middleware/auth');
 
-router.use(protect);
+router.use(protect, require('../middleware/auth').allowRoles('admin', 'outlet')); // BDMs can't see walk-in data
 
 // List – outlet users only get their own outlet
 router.get('/', async (req, res) => {

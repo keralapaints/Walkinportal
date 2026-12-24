@@ -11,8 +11,8 @@ router.get('/', async (_req, res) => {
 router.post('/', async (req, res) => {
   try {
     const { name, email, phone, password, role, outlet, active, reportEnabled } = req.body;
-    if (role !== 'admin' && !outlet) return res.status(400).json({ message: 'Select an outlet for outlet users' });
-    const user = await User.create({ name, email, phone, password, role, outlet: role === 'admin' ? undefined : outlet, active, reportEnabled: Boolean(reportEnabled) });
+    if (role === 'outlet' && !outlet) return res.status(400).json({ message: 'Select an outlet for outlet users' });
+    const user = await User.create({ name, email, phone, password, role, outlet: role === 'outlet' ? outlet : undefined, active, reportEnabled: role === 'bdm' ? false : Boolean(reportEnabled) });
     res.status(201).json(await user.populate('outlet', 'name code'));
   } catch (e) {
     res.status(400).json({ message: e.code === 11000 ? 'Email already registered' : e.message });
@@ -25,7 +25,7 @@ router.put('/:id', async (req, res) => {
     if (!user) return res.status(404).json({ message: 'User not found' });
       const { name, email, phone, password, role, outlet, active, reportEnabled } = req.body;
 
-    if (String(user._id) === String(req.user._id) && (role === 'outlet' || active === false)) {
+       if (String(user._id) === String(req.user._id) && ((role && role !== 'admin') || active === false)) {
       return res.status(400).json({ message: 'You cannot demote or disable your own account' });
     }
     if (name !== undefined) user.name = name;
@@ -34,8 +34,9 @@ router.put('/:id', async (req, res) => {
     if (role !== undefined) user.role = role;
        if (active !== undefined) user.active = active;
     if (reportEnabled !== undefined) user.reportEnabled = Boolean(reportEnabled);
-    if (user.role === 'admin') user.outlet = undefined;
+    if (user.role !== 'outlet') user.outlet = undefined; // only outlet staff belong to an outlet
     else if (outlet) user.outlet = outlet;
+    if (user.role === 'bdm') user.reportEnabled = false;
     if (user.role === 'outlet' && !user.outlet) return res.status(400).json({ message: 'Select an outlet for outlet users' });
     if (password) user.password = password;
 

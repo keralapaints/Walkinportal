@@ -27,7 +27,7 @@ export default function Account() {
       <section className="card glass">
         <div className="kv"><span>Name</span><b>{user.name}</b></div>
         <div className="kv"><span>Email</span><b>{user.email}</b></div>
-        <div className="kv"><span>Role</span><b>{user.role === 'admin' ? 'Administrator' : 'Outlet staff'}</b></div>
+        <div className="kv"><span>Role</span><b>{user.role === 'admin' ? 'Administrator' : user.role === 'bdm' ? 'BDM (Business Development)' : 'Outlet staff'}</b></div>
         {user.outlet && <div className="kv"><span>Outlet</span><b>{user.outlet.name}</b></div>}
       </section>
       <section className="card glass">
