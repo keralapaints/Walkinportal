@@ -31,6 +31,7 @@ const eveningSchema = new mongoose.Schema(
     quotationsGiven: num,
     quotationsFollowedUp: num,
     ordersConfirmed: num,
+    invoicesGenerated: num,
     totalBusinessGenerated: num, // ₹
     pendingLeads: num,
     tomorrowPlan: text,

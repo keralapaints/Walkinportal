@@ -65,8 +65,8 @@ export default function Users() {
                 <tr key={u._id} className={u.active ? '' : 'faded'}>
                   <td><b>{u.name}</b>{u.phone && <div className="muted small">{u.phone}</div>}</td>
                   <td>{u.email}</td>
-                  <td>{u.role === 'admin' ? <span className="pill violet">Admin</span> : u.role === 'bdm' ? <span className="pill gold">BDM</span> : <span className="pill">Outlet</span>}</td>
-                   <td>{u.outlet?.name || <span className="muted">{u.role === 'bdm' ? '—' : 'All'}</span>}</td>
+                  <td>{u.role === 'admin' ? <span className="pill violet">Admin</span> : u.role === 'bdm' ? <span className="pill gold">BDM</span> : u.role === 'asm' ? <span className="pill gold">ASM</span> : <span className="pill">Outlet</span>}</td>
+                   <td>{u.outlet?.name || <span className="muted">{['bdm', 'asm'].includes(u.role) ? '—' : 'All'}</span>}</td>
                   <td>{u.reportEnabled ? <span className="pill good">Enabled</span> : <span className="muted">—</span>}</td>
                   <td className="small">{u.lastLoginAt ? dt(u.lastLoginAt) : <span className="muted">Never</span>}</td>
                   <td>{u.active ? <span className="pill good">Active</span> : <span className="pill low">Disabled</span>}</td>
@@ -94,7 +94,8 @@ export default function Users() {
               <label>Role
                 <select value={edit.role} onChange={set('role')}>
                   <option value="outlet">Outlet staff</option>
-                  <option value="bdm">BDM (Business Development)</option>
+                                    <option value="bdm">BDM (Business Development)</option>
+                  <option value="asm">ASM (Area Sales Manager)</option>
                   <option value="admin">Admin</option>
                 </select>
               </label>
@@ -107,14 +108,14 @@ export default function Users() {
                 </label>
               )}
             </div>
-            {edit.role !== 'bdm' && (
+            {!['bdm', 'asm'].includes(edit.role) && (
               <label className="switch-row">
                 <input type="checkbox" checked={Boolean(edit.reportEnabled)} onChange={set('reportEnabled')} /><span className="switch" />
                 <span><b>Daily activity report</b><small>User gets leads + the Daily Report page (Bhadram, tokens, contractors, reviews…)</small></span>
               </label>
             )}
-            {edit.role === 'bdm' && (
-              <div className="info-box">BDMs only see the <b>BDM Report</b> page (Morning commitment + Evening report). No outlet needed.</div>
+            {['bdm', 'asm'].includes(edit.role) && (
+              <div className="info-box">BDMs and ASMs only see their own <b>Report</b> page (Morning commitment + Evening report). No outlet needed.</div>
             )}
             <label className="switch-row">
               <input type="checkbox" checked={edit.active} onChange={set('active')} /><span className="switch" /><span><b>Active</b><small>Disabled users can't log in</small></span>

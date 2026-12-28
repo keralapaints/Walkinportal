@@ -15,6 +15,7 @@ import Reports from './pages/Reports';
 import Leads from './pages/Leads';
 import BdmReport from './pages/BdmReport';
 import BdmReports from './pages/BdmReports';
+import { isFieldRole } from './utils/bdmFields';
 
 function Private({ children, admin, report, bdm, staff }) {
   const { user, loading } = useAuth();
@@ -22,8 +23,8 @@ function Private({ children, admin, report, bdm, staff }) {
   if (!user) return <Navigate to="/login" replace />;
   if (admin && user.role !== 'admin') return <Navigate to="/" replace />;
    if (report && !user.reportEnabled) return <Navigate to="/" replace />;
-  if (bdm && user.role !== 'bdm') return <Navigate to="/" replace />;
-  if (staff && user.role === 'bdm') return <Navigate to="/bdm-report" replace />; // BDMs only see their BDM report
+  if (bdm && !isFieldRole(user.role)) return <Navigate to="/" replace />;
+  if (staff && isFieldRole(user.role)) return <Navigate to="/bdm-report" replace />; // BDMs / ASMs only see their report
   return children;
 }
 

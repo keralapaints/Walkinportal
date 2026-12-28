@@ -645,3 +645,10 @@ label small { font-weight: 400; }
   .cmp-pct { grid-column: 1 / -1; }
   .bdm-steps { justify-content: center; }
 }
+/* v1.6 – ASM role */
+.role-seg { width: auto; }
+.pill.role-bdm { background: rgba(250, 204, 21, 0.16); color: #fde047; }
+.pill.role-asm { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+@media (max-width: 860px) {
+  .filter-row > .role-seg { grid-column: 1 / -1; width: 100%; }
+}

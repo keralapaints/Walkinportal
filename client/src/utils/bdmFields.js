@@ -22,6 +22,7 @@ export const EVENING_NUM = [
   { key: 'quotationsGiven', label: 'Quotations given' },
   { key: 'quotationsFollowedUp', label: 'Quotations followed up', plan: 'quotationFollowups' },
   { key: 'ordersConfirmed', label: 'Orders confirmed' },
+  { key: 'invoicesGenerated', label: 'Invoices generated' },
   { key: 'totalBusinessGenerated', label: 'Total business generated (₹)', money: true, plan: 'expectedSalesValue' },
   { key: 'pendingLeads', label: 'Pending leads' },
 ];
@@ -39,8 +40,14 @@ export const COMPARE = [
   { label: 'Quotation follow-ups', plan: 'quotationFollowups', actual: 'quotationsFollowedUp' },
   { label: 'Quotations given', actual: 'quotationsGiven' },
   { label: 'Orders confirmed', actual: 'ordersConfirmed' },
+  { label: 'Invoices generated', actual: 'invoicesGenerated' },
   { label: 'Pending leads', plan: 'pendingLeadsFollowup', actual: 'pendingLeads', noPct: true, hint: 'follow-up planned → still pending' },
   { label: 'Sales / business', plan: 'expectedSalesValue', actual: 'totalBusinessGenerated', money: true },
 ];
 
 export const pct = (a, b) => (b ? Math.round((a / b) * 100) : null);
+
+/** Roles that fill the Morning commitment + Evening report */
+export const FIELD_ROLES = ['bdm', 'asm'];
+export const ROLE_LABEL = { bdm: 'BDM', asm: 'ASM' };
+export const isFieldRole = (role) => FIELD_ROLES.includes(role);

@@ -5,7 +5,8 @@ import Icon from '../components/Icon';
 import BdmDetail from '../components/BdmDetail';
 import { longDate } from '../components/ReportDetail';
 import { inr, num, ymdLocal } from '../utils/format';
-import { MORNING_NUM, MORNING_TEXT, EVENING_NUM, EVENING_TEXT } from '../utils/bdmFields';
+import { MORNING_NUM, MORNING_TEXT, EVENING_NUM, EVENING_TEXT, ROLE_LABEL } from '../utils/bdmFields';
+import { useAuth } from '../context/AuthContext';
 
 const PARTS = {
   morning: { title: 'Morning commitment', icon: 'sun', nums: MORNING_NUM, texts: MORNING_TEXT },
@@ -19,6 +20,7 @@ const toForm = (part, data) =>
 /** BDM's own page: Morning Commitment + Evening Report for a day */
 export default function BdmReport() {
   const toast = useToast();
+  const { user } = useAuth();
   const [date, setDate] = useState(ymdLocal());
   const [meta, setMeta] = useState({ today: ymdLocal(), editableFrom: '' });
   const [report, setReport] = useState(null);
@@ -153,7 +155,7 @@ export default function BdmReport() {
     <div className="bdm-page">
       <div className="page-head">
         <div>
-          <h2>BDM daily report</h2>
+                  <h2>{ROLE_LABEL[user.role] || 'BDM'} daily report</h2>
           <p className="muted">{longDate(date)}</p>
         </div>
         <label className="date-inline">

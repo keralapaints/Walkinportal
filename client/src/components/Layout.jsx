@@ -22,10 +22,11 @@ export default function Layout() {
     nav('/login', { replace: true });
   };
 
-  const isBdm = user.role === 'bdm';
+  const isBdm = ['bdm', 'asm'].includes(user.role); // BDM and ASM share the same report pages
+  const fieldLabel = user.role === 'asm' ? 'ASM' : 'BDM';
 
   const links = isBdm ? [
-    { to: '/bdm-report', label: 'BDM Report', icon: 'briefcase' },
+    { to: '/bdm-report', label: `${fieldLabel} Report`, icon: 'briefcase' },
     { to: '/account', label: 'My Account', icon: 'user' },
   ] : [
     { to: '/', label: 'Dashboard', icon: 'chart', end: true },
@@ -38,7 +39,7 @@ export default function Layout() {
           { section: 'Activity reports' },
           { to: '/reports', label: 'Activity Reports', icon: 'clipboard' },
           { to: '/leads', label: 'Assign Leads', icon: 'phone' },
-          { to: '/bdm-reports', label: 'BDM Reports', icon: 'briefcase' },
+                 { to: '/bdm-reports', label: 'BDM / ASM Reports', icon: 'briefcase' },
           { section: 'Settings' },
           { to: '/outlets', label: 'Outlets', icon: 'store' },
           { to: '/sources', label: 'Walk-in Sources', icon: 'tag' },
@@ -49,7 +50,7 @@ export default function Layout() {
   ];
 
   const title = links.find((l) => l.to && (l.end ? loc.pathname === l.to : loc.pathname.startsWith(l.to)))?.label;
-  const subtitle = isAdmin ? 'Admin · All outlets' : isBdm ? 'Business Development' : user.outlet?.name;
+  const subtitle = isAdmin ? 'Admin · All outlets' : isBdm ? (user.role === 'asm' ? 'Area Sales Manager' : 'Business Development') : user.outlet?.name;
 
   return (
     <div className="shell">
@@ -81,7 +82,7 @@ export default function Layout() {
             <div className="avatar">{user.name?.[0]}</div>
             <div className="grow">
               <div className="me-name">{user.name}</div>
-            <div className="me-role">{isAdmin ? 'Administrator' : isBdm ? 'BDM' : 'Outlet staff'}</div>
+           <div className="me-role">{isAdmin ? 'Administrator' : isBdm ? fieldLabel : 'Outlet staff'}</div>
             </div>
           </div>
           <button className="btn logout-btn block" onClick={doLogout}><Icon name="logout" /> Logout</button>
@@ -130,7 +131,7 @@ export default function Layout() {
       {/* ---------- Bottom navigation (mobile only) ---------- */}
       {isBdm ? (
         <nav className="bottom-nav">
-          <NavLink to="/bdm-report" className="bn-item"><Icon name="briefcase" /><span>BDM Report</span></NavLink>
+                <NavLink to="/bdm-report" className="bn-item"><Icon name="briefcase" /><span>{fieldLabel} Report</span></NavLink>
           <NavLink to="/account" className="bn-item"><Icon name="user" /><span>Account</span></NavLink>
           <button className="bn-item" onClick={() => setOpen(true)}><Icon name="menu" /><span>More</span></button>
         </nav>

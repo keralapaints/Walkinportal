@@ -12,7 +12,7 @@ router.post('/', async (req, res) => {
   try {
     const { name, email, phone, password, role, outlet, active, reportEnabled } = req.body;
     if (role === 'outlet' && !outlet) return res.status(400).json({ message: 'Select an outlet for outlet users' });
-    const user = await User.create({ name, email, phone, password, role, outlet: role === 'outlet' ? outlet : undefined, active, reportEnabled: role === 'bdm' ? false : Boolean(reportEnabled) });
+    const user = await User.create({ name, email, phone, password, role, outlet: role === 'outlet' ? outlet : undefined, active, reportEnabled: ['bdm', 'asm'].includes(role) ? false : Boolean(reportEnabled) });
     res.status(201).json(await user.populate('outlet', 'name code'));
   } catch (e) {
     res.status(400).json({ message: e.code === 11000 ? 'Email already registered' : e.message });
@@ -36,7 +36,7 @@ router.put('/:id', async (req, res) => {
     if (reportEnabled !== undefined) user.reportEnabled = Boolean(reportEnabled);
     if (user.role !== 'outlet') user.outlet = undefined; // only outlet staff belong to an outlet
     else if (outlet) user.outlet = outlet;
-    if (user.role === 'bdm') user.reportEnabled = false;
+    if (['bdm', 'asm'].includes(user.role)) user.reportEnabled = false;
     if (user.role === 'outlet' && !user.outlet) return res.status(400).json({ message: 'Select an outlet for outlet users' });
     if (password) user.password = password;
 
