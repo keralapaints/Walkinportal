@@ -14,6 +14,8 @@ export const longDate = (ymd) => {
 /** Read-only view of one daily report – used by admin (Activity Reports) and the user (My Daily Report) */
 export default function ReportDetail({ report: r }) {
   const edited = r.updatedAt && r.createdAt && new Date(r.updatedAt) - new Date(r.createdAt) > 60000;
+  const commissions = r.painterCommissions || [];
+  const commissionTotal = commissions.reduce((t, c) => t + (c.amount || 0), 0);
 
   return (
     <div className="rd">
@@ -25,19 +27,49 @@ export default function ReportDetail({ report: r }) {
       )}
 
       <div className="rd-grid">
+        <Block icon="chart" tone="indigo" title="📈 Business activities" wide>
+          <div className="rd-stats four">
+            <Stat v={r.paintersCalled} l="Painter follow-up" />
+            <Stat v={r.contractorsCalled} l="Contractors called" />
+            <Stat v={r.builderVisits} l="Builder / contractor / architect visits" />
+            <Stat v={r.newSites} l="New sites identified" />
+            <Stat v={r.siteVisits} l="Site visits completed" />
+            <Stat v={r.customerWalkins} l="Customer walk-ins" />
+            <Stat v={r.customerSiteVisits} l="Direct customer site visits" />
+            <Stat v={r.quotationsGiven} l="Quotations given" />
+          </div>
+        </Block>
+
+        <Block icon="rupee" tone="green" title="💰 Business performance">
+          <div className="rd-stats">
+            <Stat v={inr(r.todaySale)} l="Today's sale" />
+            <Stat v={r.googleReviews} l="Google reviews" />
+            <Stat v={r.complaintsResolved} l="Complaints resolved" />
+            <Stat v={r.pendingComplaints} l="Pending complaints" />
+          </div>
+        </Block>
+
+        <Block icon="star" tone="pink" title="🌈 Colourful Kerala Mission">
+          <div className="rd-stats">
+            <Stat v={r.ckmSurveys} l="Site surveys" />
+            <Stat v={r.ckmQuotations} l="Quotations given" />
+            <Stat v={r.ckmOrders} l="Orders confirmed" />
+          </div>
+        </Block>
+
+        <Block icon="tag" tone="gold" title="🎁 Commercial">
+          <div className="rd-stats">
+            <Stat v={inr(r.discountGiven)} l="Total discount given" />
+            <Stat v={inr(commissionTotal)} l={`Painter commission (${commissions.length} bill${commissions.length === 1 ? '' : 's'})`} />
+          </div>
+        </Block>
+
         <Block icon="tag" tone="violet" title="Bhadram products">
           <div className="rd-stats">
             <Stat v={r.bhadramProducts} l="Products introduced" />
             <Stat v={r.pendingEnquiries} l="Pending enquiries" />
           </div>
           {r.bhadramDetails && <Note>{r.bhadramDetails}</Note>}
-        </Block>
-
-        <Block icon="phone" tone="cyan" title="Painters / contractors called">
-          <div className="rd-stats">
-            <Stat v={r.paintersCalled} l="Painters" />
-            <Stat v={r.contractorsCalled} l="Contractors" />
-          </div>
         </Block>
 
         <Block icon="rupee" tone="pink" title="Token exchange">
@@ -47,22 +79,47 @@ export default function ReportDetail({ report: r }) {
           </div>
         </Block>
 
-        <Block icon="star" tone="gold" title="Points & Google reviews">
+        <Block icon="star" tone="cyan" title="Point update">
           <div className="rd-stats">
             <Stat v={r.pointUpdates} l="Point updates" />
-            <Stat v={r.googleReviews} l="Google reviews" />
           </div>
           {r.pointDetails && <Note>{r.pointDetails}</Note>}
         </Block>
       </div>
 
+      {commissions.length > 0 && (
+        <section className="rd-block tone-gold">
+          <div className="rd-block-head">
+            <span className="rd-icon"><Icon name="rupee" size={15} /></span>
+            <h4>Painter commission – bills</h4>
+            <span className="pill tiny">{inr(commissionTotal)}</span>
+          </div>
+          <div className="rd-people commission-table">
+            <div className="rd-row rd-row-head">
+              <span>#</span>
+              <span>Painter</span>
+              <span>Bill no</span>
+              <span className="r">Amount</span>
+            </div>
+            {commissions.map((c, i) => (
+              <div key={i} className="rd-row">
+                <span className="muted">{i + 1}</span>
+                <span className="b">{c.painter || '—'}</span>
+                <span>{c.billNo || <span className="muted">—</span>}</span>
+                <span className="r b">{inr(c.amount)}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <People
         icon="user"
         tone="green"
-        title="Registered contractors / painters"
+        title="New painters / contractors added"
         rows={r.registeredContractors || []}
         showType
-        empty="No contractors or painters registered"
+        empty="No new painters or contractors added"
       />
       <People
         icon="list"
@@ -82,9 +139,9 @@ export default function ReportDetail({ report: r }) {
   );
 }
 
-function Block({ icon, tone, title, children }) {
+function Block({ icon, tone, title, children, wide }) {
   return (
-    <section className={`rd-block tone-${tone}`}>
+    <section className={`rd-block tone-${tone} ${wide ? 'rd-wide' : ''}`}>
       <div className="rd-block-head">
         <span className="rd-icon"><Icon name={icon} size={15} /></span>
         <h4>{title}</h4>

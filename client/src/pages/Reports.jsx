@@ -88,12 +88,12 @@ export default function Reports() {
 
       {sum && (
         <div className="stats">
+          <StatCard icon="rupee" tone="green" label="Total sales" value={inrShort(t.todaySale)} sub={`${inrShort(t.discountGiven)} discount · ${inrShort(t.painterCommission)} painter commission`} />
           <StatCard icon="phone" label="Leads called" value={`${num(t.leadsCalled)}/${num(t.leadsTotal)}`} sub="All assigned leads (current status)" />
-          <StatCard icon="tag" tone="violet" label="Bhadram introduced" value={num(t.bhadramProducts)} sub={`${num(t.pendingEnquiries)} pending enquiries`} />
-          <StatCard icon="users" tone="cyan" label="Painters / contractors called" value={num((t.paintersCalled || 0) + (t.contractorsCalled || 0))} sub={`${num(t.paintersCalled)} painters · ${num(t.contractorsCalled)} contractors`} />
-          <StatCard icon="rupee" tone="pink" label="Tokens exchanged" value={num(t.tokensExchanged)} sub={`${inrShort(t.tokenAmount)} token amount`} />
-          <StatCard icon="user" tone="green" label="Contractors registered" value={num(t.registeredContractors)} sub={`${num(t.pointUpdates)} point updates`} />
-          <StatCard icon="star" tone="gold" label="Google reviews" value={num(t.googleReviews)} sub={`${num(t.referrals)} referrals / leads`} />
+          <StatCard icon="users" tone="cyan" label="Painter follow-up" value={num(t.paintersCalled)} sub={`${num(t.registeredContractors)} new painters / contractors · ${num(t.builderVisits)} builder visits`} />
+          <StatCard icon="store" tone="violet" label="Site visits" value={num((t.siteVisits || 0) + (t.customerSiteVisits || 0))} sub={`${num(t.newSites)} new sites · ${num(t.quotationsGiven)} quotations`} />
+          <StatCard icon="check" tone="pink" label="Colourful Kerala orders" value={num(t.ckmOrders)} sub={`${num(t.ckmSurveys)} surveys · ${num(t.ckmQuotations)} quotations`} />
+          <StatCard icon="star" tone="gold" label="Google reviews" value={num(t.googleReviews)} sub={`${num(t.complaintsResolved)} complaints resolved · ${num(t.pendingComplaints)} pending`} />
         </div>
       )}
 
@@ -124,15 +124,19 @@ export default function Reports() {
                     <span className={`pill ${r.days ? 'good' : 'low'}`}>{r.days} day{r.days === 1 ? '' : 's'} reported</span>
                   </div>
 
-                  <div className="us-metrics">
+                       <div className="us-metrics twelve">
                     <Metric icon="phone" tone="indigo" label="Leads called" value={`${r.leads.called}/${r.leads.total}`} sub={`${r.leads.Pending || 0} pending`} bar={pct} />
+                    <Metric icon="rupee" tone="green" label="Sales" value={inrShort(r.todaySale)} sub={`${inrShort(r.discountGiven)} discount · ${inrShort(r.painterCommission)} commission`} />
+                    <Metric icon="users" tone="cyan" label="Painter follow-up" value={num(r.paintersCalled)} sub={`${num(r.registeredContractors)} new added`} />
+                    <Metric icon="briefcase" tone="violet" label="Builder / architect visits" value={num(r.builderVisits)} sub={`${num(r.contractorsCalled)} contractors called`} />
+                    <Metric icon="store" tone="cyan" label="Site visits" value={num(r.siteVisits)} sub={`${num(r.customerSiteVisits)} direct customer visits`} />
+                    <Metric icon="plus" tone="indigo" label="New sites" value={num(r.newSites)} sub="identified" />
+                    <Metric icon="walk" tone="cyan" label="Customer walk-ins" value={num(r.customerWalkins)} sub="as reported" />
+                    <Metric icon="clipboard" tone="pink" label="Quotations" value={num(r.quotationsGiven)} sub={`${num(r.referrals)} referrals collected`} />
+                    <Metric icon="check" tone="pink" label="Colourful Kerala" value={num(r.ckmOrders)} sub={`orders · ${num(r.ckmSurveys)} surveys · ${num(r.ckmQuotations)} quotes`} />
                     <Metric icon="tag" tone="violet" label="Bhadram" value={num(r.bhadramProducts)} sub={`${num(r.pendingEnquiries)} enquiries pending`} />
-                    <Metric icon="users" tone="cyan" label="Painters" value={num(r.paintersCalled)} sub="called" />
-                    <Metric icon="store" tone="cyan" label="Contractors" value={num(r.contractorsCalled)} sub="called" />
-                    <Metric icon="rupee" tone="pink" label="Tokens" value={num(r.tokensExchanged)} sub={inr(r.tokenAmount)} />
-                    <Metric icon="user" tone="green" label="Registered" value={num(r.registeredContractors)} sub={`${num(r.pointUpdates)} point updates`} />
-                    <Metric icon="list" tone="indigo" label="Referrals" value={num(r.referrals)} sub="leads collected" />
-                    <Metric icon="star" tone="gold" label="Google reviews" value={num(r.googleReviews)} sub="collected" />
+                    <Metric icon="rupee" tone="gold" label="Tokens" value={num(r.tokensExchanged)} sub={inr(r.tokenAmount)} />
+                    <Metric icon="star" tone="gold" label="Google reviews" value={num(r.googleReviews)} sub={`${num(r.complaintsResolved)} resolved · ${num(r.pendingComplaints)} complaints pending`} />
                   </div>
                 </button>
               );
@@ -155,9 +159,9 @@ export default function Reports() {
                   <b>{r.user?.name}</b>
                   <div className="muted small">{longDate(r.date)}{r.outlet ? ` · ${r.outlet.name}` : ''}</div>
                 </div>
-                <div className="report-chips">
-                  <span className="pill">Bhadram {r.bhadramProducts}</span>
-                  <span className="pill">Tokens {r.tokensExchanged}</span>
+                   <div className="report-chips">
+                  <span className="pill good">{inrShort(r.todaySale)}</span>
+                  <span className="pill">Walk-ins {r.customerWalkins || 0}</span>
                   <span className="pill gold">★ {r.googleReviews}</span>
                 </div>
                 <span className={`chev ${open === r._id ? 'up' : ''}`}>⌄</span>

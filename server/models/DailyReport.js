@@ -20,6 +20,18 @@ const referralSchema = new mongoose.Schema(
   { _id: false }
 );
 
+/** Painter commission paid against a bill */
+const commissionSchema = new mongoose.Schema(
+  {
+    painter: { type: String, trim: true },
+    billNo: { type: String, trim: true },
+    amount: { type: Number, default: 0, min: 0 },
+  },
+  { _id: false }
+);
+
+const count = { type: Number, default: 0, min: 0 };
+
 /** One report per user per day */
 const dailyReportSchema = new mongoose.Schema(
   {
@@ -27,24 +39,47 @@ const dailyReportSchema = new mongoose.Schema(
     outlet: { type: mongoose.Schema.Types.ObjectId, ref: 'Outlet' },
     date: { type: String, required: true, index: true }, // YYYY-MM-DD (IST)
 
-    bhadramProducts: { type: Number, default: 0, min: 0 }, // Bhadram products introduced
+    // Business activities
+    paintersCalled: count, // Painter follow-up
+    contractorsCalled: count,
+    builderVisits: count, // Builder / contractor / architect visits
+    newSites: count, // New sites identified
+    siteVisits: count, // Site visits completed
+    customerWalkins: count,
+    customerSiteVisits: count, // Direct customer site visits
+    quotationsGiven: count,
+
+    // Bhadram
+    bhadramProducts: count, // Bhadram products introduced
     bhadramDetails: { type: String, trim: true },
-    pendingEnquiries: { type: Number, default: 0, min: 0 },
+    pendingEnquiries: count,
 
-    paintersCalled: { type: Number, default: 0, min: 0 },
-    contractorsCalled: { type: Number, default: 0, min: 0 },
+    // Colourful Kerala Mission
+    ckmSurveys: count,
+    ckmQuotations: count,
+    ckmOrders: count,
 
-    tokensExchanged: { type: Number, default: 0, min: 0 },
-    tokenAmount: { type: Number, default: 0, min: 0 },
+    // Tokens
+    tokensExchanged: count,
+    tokenAmount: count, // ₹
 
-    registeredContractors: [contractorSchema],
+    // Business performance
+    todaySale: count, // ₹
+    googleReviews: count,
+    complaintsResolved: count,
+    pendingComplaints: count,
 
-    pointUpdates: { type: Number, default: 0, min: 0 },
+    // Commercial
+    discountGiven: count, // ₹
+    painterCommissions: [commissionSchema],
+
+    registeredContractors: [contractorSchema], // New painters / contractors added
+
+    pointUpdates: count,
     pointDetails: { type: String, trim: true },
 
     referrals: [referralSchema],
 
-    googleReviews: { type: Number, default: 0, min: 0 },
     remarks: { type: String, trim: true },
   },
   { timestamps: true }

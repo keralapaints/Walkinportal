@@ -2,26 +2,59 @@ import { useEffect, useMemo, useState } from 'react';
 import api, { errMsg } from '../api/client';
 import { useToast } from '../components/Toast';
 import Icon from '../components/Icon';
-import { num, ymdLocal } from '../utils/format';
+import ReportDetail, { longDate } from '../components/ReportDetail';
+import { inr, num, ymdLocal } from '../utils/format';
 
 const EMPTY = {
+  // business activities
+  paintersCalled: '', contractorsCalled: '', builderVisits: '', newSites: '', siteVisits: '',
+  customerWalkins: '', customerSiteVisits: '', quotationsGiven: '',
+  // bhadram
   bhadramProducts: '', bhadramDetails: '', pendingEnquiries: '',
-  paintersCalled: '', contractorsCalled: '',
+  // colourful kerala mission
+  ckmSurveys: '', ckmQuotations: '', ckmOrders: '',
+  // tokens
   tokensExchanged: '', tokenAmount: '',
+  // business performance
+  todaySale: '', googleReviews: '', complaintsResolved: '', pendingComplaints: '',
+  // commercial
+  discountGiven: '', painterCommissions: [],
   registeredContractors: [],
   pointUpdates: '', pointDetails: '',
   referrals: [],
-  googleReviews: '', remarks: '',
+  remarks: '',
 };
+const LISTS = ['registeredContractors', 'referrals', 'painterCommissions'];
+
+/** report document -> form values */
+function toForm(r) {
+  if (!r) return EMPTY;
+  const f = { ...EMPTY, ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, r[k] ?? EMPTY[k]])) };
+  LISTS.forEach((k) => (f[k] = (r[k] || []).map((x) => ({ ...x }))));
+  return f;
+}
 
 export const statusClass = (s) => `st-${String(s || 'Pending').toLowerCase().replace(/\s+/g, '-')}`;
+
+/** Number input with label (and optional hint under it) */
+function NumField({ label, value, onChange, hint, money }) {
+  return (
+    <label>
+      {label}
+      <input type="number" min="0" inputMode="numeric" value={value} onChange={onChange} placeholder={money ? '₹ 0' : '0'} />
+      {hint && <small className="muted">{hint}</small>}
+    </label>
+  );
+}
 
 export default function MyReport() {
   const toast = useToast();
   const [date, setDate] = useState(ymdLocal());
   const [meta, setMeta] = useState({ editableFrom: '', today: ymdLocal() });
   const [form, setForm] = useState(EMPTY);
-  const [saved, setSaved] = useState(false);
+  const [report, setReport] = useState(null); // submitted report for this date (null = not submitted)
+  const [editing, setEditing] = useState(false);
+  const [walkins, setWalkins] = useState({ count: 0, sales: 0 }); // from the walk-in register
   const [busy, setBusy] = useState(false);
   const [leads, setLeads] = useState([]);
   const [statuses, setStatuses] = useState([]);
@@ -31,17 +64,14 @@ export default function MyReport() {
   useEffect(() => {
     api.get('/reports/mine', { params: { date } }).then(({ data }) => {
       setMeta({ editableFrom: data.editableFrom, today: data.today });
-      const r = data.report;
-      setSaved(Boolean(r));
+      setReport(data.report);
+      setEditing(false);
+      setWalkins(data.walkins || { count: 0, sales: 0 });
+      // new report: pre-fill walk-ins and sale from the walk-in register
       setForm(
-        r
-          ? {
-              ...EMPTY,
-              ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, r[k] ?? EMPTY[k]])),
-              registeredContractors: r.registeredContractors || [],
-              referrals: r.referrals || [],
-            }
-          : EMPTY
+        data.report
+          ? toForm(data.report)
+          : { ...EMPTY, customerWalkins: data.walkins?.count || '', todaySale: data.walkins?.sales || '' }
       );
     }).catch((e) => toast(errMsg(e), 'error'));
   }, [date, toast]);
@@ -60,11 +90,16 @@ export default function MyReport() {
 
   const save = async (e) => {
     e.preventDefault();
+    if (!report && !window.confirm('Submit the report for ' + longDate(date) + '? You can only edit it after this.')) return;
     setBusy(true);
     try {
-      await api.put('/reports/mine', { ...form, date });
-      setSaved(true);
-      toast('Daily report saved');
+      // first time = submit (POST), after that = edit (PUT)
+      const { data } = report ? await api.put('/reports/mine', { ...form, date }) : await api.post('/reports/mine', { ...form, date });
+      setReport(data.report);
+      setForm(toForm(data.report));
+      setEditing(false);
+      toast(data.message);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e2) {
       toast(errMsg(e2), 'error');
     } finally {
@@ -89,15 +124,24 @@ export default function MyReport() {
     return c;
   }, [leads]);
 
+  const commissionTotal = form.painterCommissions.reduce((t, c) => t + (Number(c.amount) || 0), 0);
   const shownLeads = leads.filter((l) => (leadTab === 'pending' ? l.callStatus === 'Pending' : leadTab === 'called' ? l.callStatus !== 'Pending' : true));
   const locked = meta.editableFrom && date < meta.editableFrom;
+  const showForm = !report || editing;
+  const cancelEdit = () => {
+    setForm(toForm(report));
+    setEditing(false);
+  };
 
   return (
     <div className="report-page">
       <div className="page-head">
         <div>
           <h2>Daily activity report</h2>
-          <p className="muted">{saved ? '✔ Report saved for this date – you can still update it' : 'Not submitted yet for this date'}</p>
+          <p className="muted">
+            {longDate(date)} ·{' '}
+            {report ? (editing ? 'Editing submitted report' : <span className="ok-text">✔ Submitted</span>) : 'Not submitted yet'}
+          </p>
         </div>
         <label className="date-inline">
           <Icon name="calendar" />
@@ -154,36 +198,102 @@ export default function MyReport() {
         </div>
       </section>
 
-      {/* ---------- 2. Daily numbers ---------- */}
+      {/* ---------- 2. Submitted report (read-only) ---------- */}
+      {!showForm && (
+        <section className="card glass">
+          <div className="card-head">
+            <h3><Icon name="clipboard" /> Report for {longDate(date)}</h3>
+            {!locked && (
+              <button className="btn primary sm" onClick={() => setEditing(true)}><Icon name="edit" /> Edit report</button>
+            )}
+          </div>
+          <ReportDetail report={report} />
+          {locked && <p className="muted small" style={{ marginTop: 12 }}>Reports older than 7 days can't be edited.</p>}
+        </section>
+      )}
+
+      {/* ---------- 3. Form (new report, or editing) ---------- */}
+      {showForm && (
       <form onSubmit={save}>
         <fieldset disabled={locked} className="plain-fieldset">
+
+          <section className="card glass">
+            <h3 className="sec-title">📈 Business activities</h3>
+            <div className="form-grid four">
+              <NumField label="Painter follow-up" value={form.paintersCalled} onChange={set('paintersCalled')} />
+              <NumField label="Contractors called" value={form.contractorsCalled} onChange={set('contractorsCalled')} />
+              <NumField label="Builder / contractor / architect visits" value={form.builderVisits} onChange={set('builderVisits')} />
+              <NumField label="New sites identified" value={form.newSites} onChange={set('newSites')} />
+              <NumField label="Site visits completed" value={form.siteVisits} onChange={set('siteVisits')} />
+              <NumField label="Customer walk-ins" value={form.customerWalkins} onChange={set('customerWalkins')} hint={`Walk-in register: ${num(walkins.count)}`} />
+              <NumField label="Direct customer site visits" value={form.customerSiteVisits} onChange={set('customerSiteVisits')} />
+              <NumField label="Quotations given" value={form.quotationsGiven} onChange={set('quotationsGiven')} />
+            </div>
+          </section>
+
           <div className="grid-2">
             <section className="card glass">
-              <h3 className="sec-title">Bhadram products & enquiries</h3>
-              <div className="form-grid">
-                <label>Bhadram products introduced<input type="number" min="0" inputMode="numeric" value={form.bhadramProducts} onChange={set('bhadramProducts')} placeholder="0" /></label>
-                <label>Pending enquiries<input type="number" min="0" inputMode="numeric" value={form.pendingEnquiries} onChange={set('pendingEnquiries')} placeholder="0" /></label>
+              <h3 className="sec-title">🌈 Colourful Kerala Mission</h3>
+              <div className="form-grid three">
+                <NumField label="Site surveys" value={form.ckmSurveys} onChange={set('ckmSurveys')} />
+                <NumField label="Quotations given" value={form.ckmQuotations} onChange={set('ckmQuotations')} />
+                <NumField label="Orders confirmed" value={form.ckmOrders} onChange={set('ckmOrders')} />
               </div>
-              <label className="mt">Products / customer details<textarea rows={2} value={form.bhadramDetails} onChange={set('bhadramDetails')} placeholder="Which products, to whom…" /></label>
             </section>
 
             <section className="card glass">
-              <h3 className="sec-title">Painters / contractors called</h3>
+              <h3 className="sec-title">💰 Business performance</h3>
               <div className="form-grid">
-                <label>Painters called<input type="number" min="0" inputMode="numeric" value={form.paintersCalled} onChange={set('paintersCalled')} placeholder="0" /></label>
-                <label>Contractors called<input type="number" min="0" inputMode="numeric" value={form.contractorsCalled} onChange={set('contractorsCalled')} placeholder="0" /></label>
-              </div>
-              <h3 className="sec-title mt">Token exchange</h3>
-              <div className="form-grid">
-                <label>Tokens exchanged<input type="number" min="0" inputMode="numeric" value={form.tokensExchanged} onChange={set('tokensExchanged')} placeholder="0" /></label>
-                <label>Token amount (₹)<input type="number" min="0" inputMode="numeric" value={form.tokenAmount} onChange={set('tokenAmount')} placeholder="0" /></label>
+                <NumField label="Today's sale (₹)" money value={form.todaySale} onChange={set('todaySale')} hint={`Walk-in register bills: ${inr(walkins.sales)}`} />
+                <NumField label="Google reviews" value={form.googleReviews} onChange={set('googleReviews')} />
+                <NumField label="Complaints resolved" value={form.complaintsResolved} onChange={set('complaintsResolved')} />
+                <NumField label="Pending complaints" value={form.pendingComplaints} onChange={set('pendingComplaints')} />
               </div>
             </section>
           </div>
 
           <section className="card glass">
             <div className="card-head">
-              <h3>Registered contractors / painters ({form.registeredContractors.length})</h3>
+              <h3>🎁 Commercial</h3>
+              <button type="button" className="btn ghost sm" onClick={() => addRow('painterCommissions', { painter: '', billNo: '', amount: '' })}><Icon name="plus" /> Add commission</button>
+            </div>
+            <div className="form-grid">
+              <NumField label="Total discount given (₹)" money value={form.discountGiven} onChange={set('discountGiven')} />
+            </div>
+            <div className="field-label mt">Painter commission – amount & bill no {commissionTotal > 0 && <span className="pill good" style={{ marginLeft: 6 }}>Total {inr(commissionTotal)}</span>}</div>
+            {form.painterCommissions.map((c, i) => (
+              <div key={i} className="row-inputs commission">
+                <input value={c.painter} onChange={(e) => setRow('painterCommissions', i, 'painter', e.target.value)} placeholder="Painter name" />
+                <input value={c.billNo} onChange={(e) => setRow('painterCommissions', i, 'billNo', e.target.value)} placeholder="Bill no" />
+                <input type="number" min="0" inputMode="numeric" value={c.amount} onChange={(e) => setRow('painterCommissions', i, 'amount', e.target.value)} placeholder="Amount ₹" />
+                <button type="button" className="icon-btn danger" onClick={() => delRow('painterCommissions', i)} aria-label="Remove"><Icon name="trash" /></button>
+              </div>
+            ))}
+            {!form.painterCommissions.length && <div className="empty small-empty">No painter commission today</div>}
+          </section>
+
+          <div className="grid-2">
+            <section className="card glass">
+              <h3 className="sec-title">Bhadram products & enquiries</h3>
+              <div className="form-grid">
+                <NumField label="Bhadram products introduced" value={form.bhadramProducts} onChange={set('bhadramProducts')} />
+                <NumField label="Pending enquiries" value={form.pendingEnquiries} onChange={set('pendingEnquiries')} />
+              </div>
+              <label className="mt">Products / customer details<textarea rows={2} value={form.bhadramDetails} onChange={set('bhadramDetails')} placeholder="Which products, to whom…" /></label>
+            </section>
+
+            <section className="card glass">
+              <h3 className="sec-title">Token exchange</h3>
+              <div className="form-grid">
+                <NumField label="Tokens exchanged" value={form.tokensExchanged} onChange={set('tokensExchanged')} />
+                <NumField label="Token amount (₹)" money value={form.tokenAmount} onChange={set('tokenAmount')} />
+              </div>
+            </section>
+          </div>
+
+          <section className="card glass">
+            <div className="card-head">
+              <h3>New painters / contractors added ({form.registeredContractors.length})</h3>
               <button type="button" className="btn ghost sm" onClick={() => addRow('registeredContractors', { type: 'Painter', name: '', phone: '', place: '' })}><Icon name="plus" /> Add</button>
             </div>
             {form.registeredContractors.map((r, i) => (
@@ -198,7 +308,7 @@ export default function MyReport() {
                 <button type="button" className="icon-btn danger" onClick={() => delRow('registeredContractors', i)} aria-label="Remove"><Icon name="trash" /></button>
               </div>
             ))}
-            {!form.registeredContractors.length && <div className="empty small-empty">No registrations added</div>}
+            {!form.registeredContractors.length && <div className="empty small-empty">No new painters or contractors added</div>}
           </section>
 
           <section className="card glass">
@@ -221,23 +331,28 @@ export default function MyReport() {
           <div className="grid-2">
             <section className="card glass">
               <h3 className="sec-title">Point update</h3>
-              <label>Point updates done<input type="number" min="0" inputMode="numeric" value={form.pointUpdates} onChange={set('pointUpdates')} placeholder="0" /></label>
+              <NumField label="Point updates done" value={form.pointUpdates} onChange={set('pointUpdates')} />
               <label className="mt">Details<textarea rows={2} value={form.pointDetails} onChange={set('pointDetails')} placeholder="Whose points, how many…" /></label>
             </section>
             <section className="card glass">
-              <h3 className="sec-title">Google reviews</h3>
-              <label>Google reviews collected<input type="number" min="0" inputMode="numeric" value={form.googleReviews} onChange={set('googleReviews')} placeholder="0" /></label>
-              <label className="mt">Other remarks<textarea rows={2} value={form.remarks} onChange={set('remarks')} placeholder="Anything else for today" /></label>
+              <h3 className="sec-title">Other remarks</h3>
+              <label>Remarks<textarea rows={4} value={form.remarks} onChange={set('remarks')} placeholder="Anything else for today" /></label>
             </section>
           </div>
 
           {locked ? (
-            <div className="error-box">Reports older than 7 days can't be changed. Contact admin.</div>
+            <div className="error-box">Reports older than 7 days can't be submitted or changed. Contact admin.</div>
           ) : (
-            <button className="btn primary block lg" disabled={busy}>{busy ? 'Saving…' : saved ? 'Update report' : 'Submit report'}</button>
+            <div className="form-actions">
+              {editing && <button type="button" className="btn ghost lg" onClick={cancelEdit}>Cancel</button>}
+              <button className="btn primary lg grow" disabled={busy}>
+                {busy ? 'Saving…' : editing ? 'Save changes' : 'Submit report'}
+              </button>
+            </div>
           )}
         </fieldset>
       </form>
+      )}
     </div>
   );
 }
